@@ -1,0 +1,21 @@
+name: Windows launcher
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          ./build.ps1
+          $hash=(Get-FileHash Heroes5-Launcher.exe).Hash
+          "$hash  Heroes5-Launcher.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create "$env:GITHUB_REF_NAME" --verify-tag --title "英雄无敌 V · 启动器预览版" --notes "仅含 Windows x64 启动器，不含游戏本体。双击后选择已有游戏安装目录。完整游戏启动尚待验证。" Heroes5-Launcher.exe SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
