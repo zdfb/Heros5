@@ -12,18 +12,27 @@ class Launcher {
             }
         return null;
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [STAThread] static int Main(string[] args) {
         bool check=args.Length>0 && args[0]=="--check";
         try {
+            SetProcessDPIAware();
             string self=Application.ExecutablePath;
             string root=args.Length>0 && !check ? args[0] : Path.GetDirectoryName(self);
             string game=null;
             if(new FileInfo(self).Length>1048576) {
-                root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Heroes5-CN",new FileInfo(self).Length.ToString()+"-"+File.GetLastWriteTimeUtc(self).Ticks);
+                root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Heroes5-CN","TotE-3.0-"+new FileInfo(self).Length.ToString());
                 if(!Directory.Exists(root)){
                     string stage=root+"-"+Guid.NewGuid().ToString("N");
                     ZipFile.ExtractToDirectory(self,stage);
                     if(FindGame(stage)==null) throw new InvalidDataException("未找到游戏程序");
+                    string cfg=Path.Combine(stage,"profiles","default_profile","user_a2.cfg");
+                    if(File.Exists(cfg)){
+                        var enc=System.Text.Encoding.GetEncoding(28591);
+                        var screen=Screen.PrimaryScreen.Bounds;
+                        string size=screen.Width+"x"+screen.Height;
+                        File.WriteAllText(cfg,File.ReadAllText(cfg,enc).Replace("gfx_resolution = 1024x768","gfx_resolution = "+size),enc);
+                    }
                     Directory.Move(stage,root);
                 }
                 game=FindGame(root);
@@ -43,4 +52,5 @@ class Launcher {
         }
     }
 }
+
 

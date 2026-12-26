@@ -8,18 +8,20 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root=(Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
 if($PSScriptRoot.StartsWith("$root\",[StringComparison]::OrdinalIgnoreCase) -or $root -eq $PSScriptRoot){throw 'Keep the build folder outside the game directory'}
 if(!(Test-Path "$root\data\*.pak") -or !(Test-Path "$root\bin\H5_Game.exe")){throw 'Expected data/*.pak and bin/H5_Game.exe'}
-$package="$PSScriptRoot\Heroes5-Local.exe"
+$package="$PSScriptRoot\Heroes5-CN.exe"
 Copy-Item $out $package -Force
 $stream=[IO.File]::OpenWrite($package)
 try {
  $stream.Position=$stream.Length
  $zip=[IO.Compression.ZipArchive]::new($stream,'Create',$true)
  try {
-  Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Extension -notin '.sav','.log','.dmp' -and $_.FullName -notmatch '\\(profiles|saves|savegames)\\' } | ForEach-Object {
+  Get-ChildItem -LiteralPath $root -File -Recurse | ForEach-Object {
    $name=$_.FullName.Substring($root.Length+1).Replace('\','/')
-   [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$_.FullName,$name,'Fastest')
+   if($name -notmatch '^(bin/(H5_Game\.exe|[^/]+\.dll|SI\.bin)|data/(data\.pak|sound\.pak|soundsfx\.pak|texts\.pak|widechar\.chk)|profiles/(autoexec_a2|p2pdir|start|default_profile/(input_a2|user_a2))\.cfg|hwcursors/[^/]+\.cur|video/[^/]+\.(ogg|xml)|splasha2\.bmp)$'){return}
+   [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$_.FullName,$name,'NoCompression')
   }
  } finally {$zip.Dispose()}
 } finally {$stream.Dispose()}
 if((Get-Item $package).Length -le 1048576){throw 'Game data incomplete'}
 Get-FileHash $package
+
